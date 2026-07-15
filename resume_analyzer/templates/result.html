@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analysis — {{ filename }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <div class="site-header">
+    <div class="brand">Résumé Analyzer</div>
+    <div class="tag">Flask · NLP</div>
+  </div>
+
+  <div class="result-header">
+    <div>
+      <h1 style="font-size:26px; margin-bottom:4px;">Analysis complete</h1>
+      <div class="filename">{{ filename }}</div>
+    </div>
+    <a class="back" href="{{ url_for('index') }}">← Analyze another</a>
+  </div>
+
+  <div class="grid">
+    {% if analysis.match_score is not none %}
+    {% set score = analysis.match_score %}
+    {% set circumference = 251.2 %}
+    {% set offset = circumference - (score / 100 * circumference) %}
+    {% set ring_color = '#2f7d5a' if score >= 70 else ('#b8862f' if score >= 40 else '#b5452f') %}
+    <div class="card score-card">
+      <div class="score-ring">
+        <svg width="96" height="96" viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r="40" fill="none" stroke="#e4e0d4" stroke-width="9"/>
+          <circle cx="48" cy="48" r="40" fill="none" stroke="{{ ring_color }}" stroke-width="9"
+                  stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ offset }}" stroke-linecap="round"/>
+        </svg>
+        <div class="num" style="color:{{ ring_color }};">{{ score }}%</div>
+      </div>
+      <div class="score-copy">
+        <div class="label">Match to job description</div>
+        <div class="desc">
+          {% if score >= 70 %}Strong overlap with the posting's language and requirements.
+          {% elif score >= 40 %}Partial overlap — worth tailoring further before applying.
+          {% else %}Low overlap — the résumé and posting use fairly different language.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="section-title">Match score</div>
+      <p class="empty-note">Add a job description on the upload page to get a match score against a specific posting.</p>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="section-title">At a glance</div>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="label">Skills found</div>
+          <div class="value">{{ analysis.skill_count }}</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Experience</div>
+          <div class="value">
+            {% if analysis.experience_years %}{{ analysis.experience_years }} yrs{% else %}—{% endif %}
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Word count</div>
+          <div class="value">{{ analysis.word_count }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="section-title">Contact info detected</div>
+      <ul class="contact-list">
+        <li><span class="k">Email</span><span class="v {{ '' if analysis.contact.email else 'missing' }}">{{ analysis.contact.email or 'not found' }}</span></li>
+        <li><span class="k">Phone</span><span class="v {{ '' if analysis.contact.phone else 'missing' }}">{{ analysis.contact.phone or 'not found' }}</span></li>
+        <li><span class="k">LinkedIn</span><span class="v {{ '' if analysis.contact.linkedin else 'missing' }}">{{ analysis.contact.linkedin or 'not found' }}</span></li>
+        <li><span class="k">GitHub</span><span class="v {{ '' if analysis.contact.github else 'missing' }}">{{ analysis.contact.github or 'not found' }}</span></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Education signals</div>
+      {% if analysis.education %}
+        <div class="chip-row">
+          {% for edu in analysis.education %}
+            <span class="chip">{{ edu }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-note">No degree keywords detected.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="section-title">Skills detected</div>
+    {% if analysis.skills %}
+      {% for category, skills in analysis.skills.items() %}
+      <div class="skill-group">
+        <div class="cat">{{ category }}</div>
+        <div class="chip-row">
+          {% for skill in skills %}<span class="chip">{{ skill }}</span>{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty-note">No skills from the taxonomy were matched in this résumé.</p>
+    {% endif %}
+  </div>
+
+  {% if analysis.match_score is not none %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="section-title">Missing from the résumé, present in the job description</div>
+    {% if analysis.missing_skills %}
+      <div class="chip-row">
+        {% for skill in analysis.missing_skills %}<span class="chip missing">{{ skill }}</span>{% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-note">No gaps found — every matched skill in the job description also appears in the résumé.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="section-title">Most frequent terms</div>
+    <div class="keyword-list">
+      {% for word, count in analysis.top_keywords %}
+        <span>{{ word }} <b>{{ count }}</b></span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <footer class="page-footer">Résumé Analyzer — Flask + scikit-learn TF-IDF matching</footer>
+</div>
+</body>
+</html>

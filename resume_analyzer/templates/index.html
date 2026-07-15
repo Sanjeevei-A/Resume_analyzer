@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="wrap">
+  <div class="site-header">
+    <div class="brand">Résumé Analyzer</div>
+    <div class="tag">Flask · NLP</div>
+  </div>
+
+  <h1>See your résumé the way a screener does.</h1>
+  <p class="lede">Upload a résumé to pull out skills, contact info, and education automatically — add a job description to get a match score and a list of what's missing.</p>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      {% for message in messages %}
+        <div class="flash">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="card">
+    <form action="{{ url_for('analyze') }}" method="post" enctype="multipart/form-data" id="analyzeForm">
+      <div class="field">
+        <label for="fileInput">Résumé file</label>
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <div class="icon">📄</div>
+          <div>Drop a file here, or <strong>click to browse</strong></div>
+          <div class="fname" id="fileName"></div>
+        </div>
+        <input type="file" id="fileInput" name="resume" accept=".pdf,.docx,.txt" required>
+        <div class="hint">PDF, DOCX, or TXT — up to 5 MB.</div>
+      </div>
+
+      <div class="field">
+        <label for="jobDescription">Job description <span style="font-weight:400; color:var(--muted);">(optional — enables match scoring)</span></label>
+        <textarea id="jobDescription" name="job_description" rows="6" placeholder="Paste the job posting here to get a match score and see which required skills are missing from the résumé..."></textarea>
+      </div>
+
+      <button type="submit" class="primary">Analyze résumé</button>
+    </form>
+  </div>
+
+  <footer class="page-footer">Files are processed in memory for this analysis and deleted immediately after — nothing is stored.</footer>
+</div>
+
+<script>
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const fileName = document.getElementById('fileName');
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileInput.click(); }
+  });
+
+  fileInput.addEventListener('change', () => {
+    fileName.textContent = fileInput.files.length ? fileInput.files[0].name : '';
+  });
+
+  ['dragenter','dragover'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); });
+  });
+  dropzone.addEventListener('drop', (e) => {
+    if(e.dataTransfer.files.length){
+      fileInput.files = e.dataTransfer.files;
+      fileName.textContent = e.dataTransfer.files[0].name;
+    }
+  });
+</script>
+</body>
+</html>
